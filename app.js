@@ -25,6 +25,23 @@
   function nowKST() {
     return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16);
   }
+  // 방문·검색 횟수 기록 (무료 카운터 Abacus에 숫자만 보냄, 결과는 admin.html에서 확인)
+  const COUNTER = "https://abacus.jasoncameron.dev";
+  const COUNTER_NS = "deadline-jobs-k7q2m9";
+  function track(kind) {
+    const day = nowKST().slice(0, 10).replace(/-/g, "");
+    for (const key of [`${kind}-total`, `${kind}-${day}`]) {
+      fetch(`${COUNTER}/hit/${COUNTER_NS}/${key}`, { cache: "no-store", keepalive: true }).catch(() => {});
+    }
+  }
+  function trackVisit() {
+    // 같은 탭에서 새로고침한 것은 다시 세지 않음
+    try {
+      if (sessionStorage.getItem("counted")) return;
+      sessionStorage.setItem("counted", "1");
+    } catch (e) { /* 저장소를 못 쓰면 그냥 셈 */ }
+    track("visit");
+  }
   function addDays(dateStr, n) {
     const d = new Date(dateStr + "T00:00:00Z");
     d.setUTCDate(d.getUTCDate() + n);
@@ -146,6 +163,7 @@
       e.preventDefault();
       state.q = $("q").value;
       state.page = 1;
+      if (state.q.trim()) track("search");
       render();
     });
     $("reset").addEventListener("click", () => {
@@ -179,6 +197,7 @@
 
   async function load() {
     bind();
+    trackVisit();
     try {
       const res = await fetch(`data/jobs.json?d=${nowKST().slice(0, 10)}`, { cache: "no-cache" });
       data = await res.json();
