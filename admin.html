@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>관리자 · 마감임박 채용 모아보기</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Cpath d='M9 8h14v3H9zm0 6.5h14v3H9zM9 21h9v3H9z' fill='white'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f6f7f9; --card: #ffffff; --text: #1f2937; --muted: #6b7280; --line: #e5e7eb;
+      --visit: #2563eb; --search: #f59e0b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #111318; --card: #1a1d24; --text: #e5e7eb; --muted: #9ca3af; --line: #2b303a;
+              --visit: #60a5fa; --search: #fbbf24; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text);
+           font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; line-height: 1.5; }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 24px 16px 48px; }
+    header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+    h1 { font-size: 1.4rem; margin: 0; }
+    .meta { color: var(--muted); font-size: .9rem; margin: 4px 0 0; }
+    button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--text);
+             padding: 6px 14px; border-radius: 8px; cursor: pointer; }
+    button:hover { border-color: var(--visit); }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 20px 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    .card .label { color: var(--muted); font-size: .85rem; display: flex; align-items: center; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .card .num { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 4px; }
+    .card .sub { color: var(--muted); font-size: .85rem; }
+    section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    h2 { font-size: 1.05rem; margin: 0 0 12px; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: left; font-size: .92rem; }
+    th { color: var(--muted); font-weight: 600; }
+    td.n { text-align: right; width: 64px; }
+    td.bar { width: 45%; }
+    .bars { display: flex; flex-direction: column; gap: 3px; }
+    .b { height: 7px; border-radius: 4px; min-width: 2px; }
+    .b.v { background: var(--visit); } .b.s { background: var(--search); }
+    tr.today td { font-weight: 700; }
+    .note { color: var(--muted); font-size: .85rem; margin-top: 16px; }
+    .err { color: #dc2626; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>관리자 페이지</h1>
+        <p class="meta" id="meta">불러오는 중…</p>
+      </div>
+      <button type="button" id="reload">새로고침</button>
+    </header>
+
+    <div class="cards">
+      <div class="card"><div class="label"><span class="dot" style="background:var(--visit)"></span>총 방문</div><div class="num" id="visitTotal">–</div><div class="sub">오늘 <b id="visitToday">–</b></div></div>
+      <div class="card"><div class="label"><span class="dot" style="background:var(--search)"></span>총 검색</div><div class="num" id="searchTotal">–</div><div class="sub">오늘 <b id="searchToday">–</b></div></div>
+      <div class="card"><div class="label">최근 14일</div><div class="num" id="sum14">–</div><div class="sub">방문 · 검색</div></div>
+    </div>
+
+    <section>
+      <h2>날짜별 방문 · 검색 (최근 14일, 한국시간)</h2>
+      <table>
+        <thead><tr><th>날짜</th><th class="n" style="text-align:right">방문</th><th class="n" style="text-align:right">검색</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+
+    <p class="note">
+      방문: 사이트를 연 횟수 (같은 탭에서 새로고침한 것은 다시 세지 않음) · 검색: 검색어를 넣고 검색 버튼을 누른 횟수<br />
+      숫자는 무료 카운터 서비스(Abacus)에 저장돼요. 기록은 이 페이지를 올린 뒤부터 쌓여요.
+    </p>
+  </div>
+
+  <script>
+  (() => {
+    // app.js와 같은 값이어야 해요
+    const COUNTER = "https://abacus.jasoncameron.dev";
+    const COUNTER_NS = "deadline-jobs-k7q2m9";
+    const DAYS = 14;
+    const $ = (id) => document.getElementById(id);
+
+    const kstDate = (offsetDays = 0) =>
+      new Date(Date.now() + 9 * 3600e3 - offsetDays * 86400e3).toISOString().slice(0, 10);
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    async function get(key) {
+      for (let attempt = 0; ; attempt++) {
+        const res = await fetch(`${COUNTER}/get/${COUNTER_NS}/${key}`, { cache: "no-store" });
+        if (res.status === 404) return 0; // 아직 한 번도 안 센 날
+        if (res.ok) return (await res.json()).value || 0;
+        if (res.status === 429 && attempt < 5) { await sleep(600 * (attempt + 1)); continue; } // 요청이 몰리면 잠시 뒤 다시
+        throw new Error(res.status);
+      }
+    }
+    // 카운터 서비스가 한꺼번에 많은 요청을 막아서 4개씩 나눠 가져옴
+    async function getAll(keys) {
+      const out = new Array(keys.length);
+      let next = 0;
+      async function worker() {
+        while (next < keys.length) { const i = next++; out[i] = await get(keys[i]); }
+      }
+      await Promise.all(Array.from({ length: 4 }, worker));
+      return out;
+    }
+
+    async function load() {
+      $("meta").textContent = "불러오는 중…";
+      const days = Array.from({ length: DAYS }, (_, i) => kstDate(i));
+      try {
+        const [vt, st, ...daily] = await getAll([
+          "visit-total",
+          "search-total",
+          ...days.flatMap((d) => {
+            const k = d.replace(/-/g, "");
+            return [`visit-${k}`, `search-${k}`];
+          }),
+        ]);
+        const rows = days.map((d, i) => ({ d, v: daily[i * 2], s: daily[i * 2 + 1] }));
+        const max = Math.max(1, ...rows.flatMap((r) => [r.v, r.s]));
+        const fmt = (n) => n.toLocaleString();
+
+        $("visitTotal").textContent = fmt(vt);
+        $("searchTotal").textContent = fmt(st);
+        $("visitToday").textContent = fmt(rows[0].v);
+        $("searchToday").textContent = fmt(rows[0].s);
+        const v14 = rows.reduce((a, r) => a + r.v, 0), s14 = rows.reduce((a, r) => a + r.s, 0);
+        $("sum14").textContent = `${fmt(v14)} · ${fmt(s14)}`;
+
+        $("rows").innerHTML = rows.map((r, i) => {
+          const w = "일월화수목금토"[new Date(r.d + "T00:00:00Z").getUTCDay()];
+          const [, m, day] = r.d.split("-");
+          return `<tr class="${i === 0 ? "today" : ""}">
+            <td>${+m}/${+day}(${w})${i === 0 ? " 오늘" : ""}</td>
+            <td class="n">${fmt(r.v)}</td>
+            <td class="n">${fmt(r.s)}</td>
+            <td class="bar"><div class="bars">
+              <div class="b v" style="width:${(r.v / max) * 100}%"></div>
+              <div class="b s" style="width:${(r.s / max) * 100}%"></div>
+            </div></td>
+          </tr>`;
+        }).join("");
+
+        const now = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
+        $("meta").textContent = `${now} (한국시간) 기준`;
+      } catch (e) {
+        $("meta").innerHTML = `<span class="err">카운터 서비스에서 숫자를 불러오지 못했어요. 잠시 후 새로고침해 주세요.</span>`;
+      }
+    }
+
+    $("reload").addEventListener("click", load);
+    load();
+  })();
+  </script>
+</body>
+</html>
