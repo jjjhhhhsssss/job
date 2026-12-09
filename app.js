@@ -46,40 +46,46 @@
     step("visit");
   }
 
-  // 퍼널: 방문 → 탐색(검색·필터·페이지 넘김·더보기) → 지원 사이트 클릭
-  // 단계마다 한 탭(세션)에서 한 번만 세고, 어느 채널에서 왔는지(utm_source)도 같이 셈
-  function channel() {
-    try { const c = sessionStorage.getItem("ch"); if (c) return c; } catch (e) {}
-    const C = window.FUNNEL_CHANNELS || { list: [] };
+  // 퍼널: 방문 → 행동(검색·필터·페이지 넘김·더보기) → 신청(지원 사이트 클릭)
+  // 단계마다 한 탭(세션)에서 한 번만 세고, 어느 채널에서 왔는지(꼬리표)도 같이 셈
+  // 꼬리표: utm_source · utm_medium · utm_campaign (예전 링크의 ?ch= · ?from= 은 utm_source로 읽음)
+  const TAG_PARAMS = ["utm_source", "utm_medium", "utm_campaign", "ch", "from"];
+  const slug = (s) => String(s || "").trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
+  let tagCache = null;
+  function tags() {
+    if (tagCache) return tagCache;
+    try { const t = JSON.parse(sessionStorage.getItem("tags")); if (t && t.s) return (tagCache = t); } catch (e) {}
+    const C = window.FUNNEL_CHANNELS || { list: [], aliases: {} };
     const params = new URLSearchParams(location.search);
-    const src = (params.get("utm_source") || "").trim().toLowerCase();
-    let ch;
-    if (src) {
-      ch = C.list.some((x) => x.id === src) ? src : "other";
-    } else {
-      let host = "";
-      try { host = document.referrer ? new URL(document.referrer).hostname : ""; } catch (e) {}
-      if (!host || host === location.hostname) ch = "direct";
-      else if (/(^|\.)(blog|cafe)\.naver\.com$/.test(host)) ch = "referral";
-      else if (/(^|\.)(google|naver|daum|bing|yahoo|duckduckgo|zum)\./.test(host)) ch = "organic";
-      else ch = "referral";
-    }
-    try { sessionStorage.setItem("ch", ch); } catch (e) {}
-    // 주소창에서 UTM을 지워서, 방문자가 주소를 복사해 퍼뜨려도 원래 채널로 잘못 세지 않게 함
-    if ([...params.keys()].some((k) => k.startsWith("utm_"))) {
-      [...params.keys()].filter((k) => k.startsWith("utm_")).forEach((k) => params.delete(k));
+    const raw = slug(params.get("utm_source") || params.get("ch") || params.get("from"));
+    const src = (C.aliases || {})[raw] || raw;
+    const t = {
+      s: !raw ? "none" : C.list.some((x) => x.id === src) ? src : "other", // 꼬리표 없음 · 목록에 없는 값
+      m: slug(params.get("utm_medium")) || "none",
+      c: slug(params.get("utm_campaign")) || "none",
+    };
+    try { sessionStorage.setItem("tags", JSON.stringify(t)); } catch (e) {}
+    // 주소창에서 꼬리표를 지워서, 방문자가 주소를 복사해 퍼뜨려도 원래 채널로 잘못 세지 않게 함
+    if (TAG_PARAMS.some((k) => params.has(k))) {
+      TAG_PARAMS.forEach((k) => params.delete(k));
       const qs = params.toString();
       try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } catch (e) {}
     }
-    return ch;
+    return (tagCache = t);
   }
   function step(kind) {
     try {
       if (sessionStorage.getItem("f-" + kind)) return;
       sessionStorage.setItem("f-" + kind, "1");
     } catch (e) {}
-    hit(`f-${kind}-${channel()}`);
-    if (kind !== "visit") hit(`${kind}-${today()}`); // 날짜별 방문은 위 visit-날짜 키로 이미 셈
+    const t = tags();
+    hit(`f-${kind}-${t.s}`);
+    if (kind === "visit") {
+      hit(`fm-visit-${t.m}`); // 매체(utm_medium)별 방문
+      hit(`fc-visit-${t.c}`); // 캠페인(utm_campaign)별 방문
+    } else {
+      hit(`${kind}-${today()}`); // 날짜별 방문은 위 visit-날짜 키로 이미 셈
+    }
   }
   function addDays(dateStr, n) {
     const d = new Date(dateStr + "T00:00:00Z");
@@ -243,6 +249,7 @@
 
   async function load() {
     bind();
+    tags(); // 첫 화면에서 꼬리표를 읽어 두고 주소창을 정리
     trackVisit();
     try {
       const res = await fetch(`data/jobs.json?d=${nowKST().slice(0, 10)}`, { cache: "no-cache" });

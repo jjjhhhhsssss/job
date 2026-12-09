@@ -44,9 +44,10 @@
 
 ## 방문 · 퍼널 분석 (관리자 페이지)
 
-- `admin.html`: 방문 · 검색 수, **퍼널(방문 → 탐색 → 지원 사이트 클릭)**, **채널별(UTM) 퍼널**, 날짜별 표, 채널별 공유 링크 복사
+- `admin.html`: 방문 · 검색 수, **퍼널(방문 → 행동 → 신청)**, **채널별 퍼널**(채널 · 노출 직접 입력 · 방문 · 행동 · 들어온 비율 · 신청 비율), 매체 · 캠페인별 방문, 날짜별 표, 채널별 홍보 링크 복사
+- 방문할 때 링크의 `utm_source` · `utm_medium` · `utm_campaign`을 같이 저장합니다. 예전 링크의 `?ch=` · `?from=`도 `utm_source`로 읽고, 꼬리표가 없으면 "꼬리표 없음"으로 셉니다.
 - 숫자만 무료 카운터 서비스(Abacus)에 저장하고 개인 정보는 보내지 않습니다.
-- 채널 목록은 `channels.js`, 채널별 공유 링크는 [`utm-links.md`](utm-links.md)에 정리돼 있습니다.
+- 채널 목록은 `channels.js`, 채널별 홍보 링크는 [`marketing/links.md`](marketing/links.md)에 정리돼 있습니다.
 
 ## 로컬 실행
 
@@ -61,7 +62,7 @@ npx serve .                  # 또는 아무 정적 서버로 index.html 열기
 index.html, style.css, app.js   화면
 channels.js                     마케팅 채널(UTM) 목록
 admin.html                      관리자 페이지 (방문 · 퍼널 · UTM)
-utm-links.md                    채널별 UTM 공유 링크
+marketing/links.md              채널별 홍보 링크 (UTM)
 data/jobs.json                  수집 결과
 scripts/collect.mjs             수집 실행
 scripts/lib/sources.mjs         사이트별 수집기

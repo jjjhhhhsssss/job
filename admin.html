@@ -63,6 +63,9 @@
     /* 링크 */
     td.link { font-family: ui-monospace, Consolas, monospace; font-size: .8rem; word-break: break-all; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; font-size: .9rem; }
+    input.impr { font: inherit; width: 96px; text-align: right; border: 1px solid var(--line); background: var(--bg);
+                 color: var(--text); padding: 3px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+    tfoot td { border-bottom: 0; border-top: 2px solid var(--line); }
     .note { color: var(--muted); font-size: .85rem; margin-top: 16px; }
     .err { color: #dc2626; }
     @media (max-width: 560px) {
@@ -84,41 +87,53 @@
     <div class="cards">
       <div class="card"><div class="label"><span class="dot" style="background:var(--visit)"></span>총 방문</div><div class="num" id="visitTotal">–</div><div class="sub">오늘 <b id="visitToday">–</b></div></div>
       <div class="card"><div class="label"><span class="dot" style="background:var(--search)"></span>총 검색</div><div class="num" id="searchTotal">–</div><div class="sub">오늘 <b id="searchToday">–</b></div></div>
-      <div class="card"><div class="label"><span class="dot" style="background:var(--click)"></span>지원 사이트 클릭 (세션)</div><div class="num" id="clickTotal">–</div><div class="sub">오늘 <b id="clickToday">–</b></div></div>
+      <div class="card"><div class="label"><span class="dot" style="background:var(--click)"></span>신청 (지원 사이트 클릭)</div><div class="num" id="clickTotal">–</div><div class="sub">오늘 <b id="clickToday">–</b></div></div>
       <div class="card"><div class="label">최근 14일</div><div class="num" id="sum14">–</div><div class="sub">방문 · 검색</div></div>
     </div>
 
     <section>
       <h2>퍼널 (전체 채널 합계)</h2>
-      <p class="desc">방문 → 탐색 → 지원 사이트 클릭. 단계마다 한 탭(세션)에서 한 번만 세요. 퍼널 기록을 시작한 뒤의 숫자예요.</p>
+      <p class="desc">방문 → 행동 → 신청. 단계마다 한 탭(세션)에서 한 번만 세요. 퍼널 기록을 시작한 뒤(12/9)의 숫자예요.</p>
       <div class="funnel" id="funnel"></div>
     </section>
 
     <section>
-      <h2>채널별 퍼널 (UTM)</h2>
-      <p class="desc">공유 링크의 utm_source로 채널을 나눠요. UTM 없이 들어온 방문은 직접 방문 · 검색 · 다른 사이트 링크로 나눠요. 방문이 많은 순. 탐색 · 클릭 아래 작은 %는 바로 앞 단계 대비예요.</p>
+      <h2>채널별 퍼널</h2>
+      <p class="desc">홍보 링크의 꼬리표(utm_source, 예전 링크의 ?ch= · ?from=)로 채널을 나눠요. 꼬리표 없이 들어오면 "꼬리표 없음"이에요. 방문이 많은 순.<br />
+        <b>노출</b>은 게시글 조회수처럼 각 채널에서 본 숫자를 직접 넣어 주세요 (이 브라우저에 저장돼요).
+        <b>들어온 비율</b> = 방문 ÷ 노출 · <b>신청 비율</b> = 신청 ÷ 방문</p>
       <div class="scroll">
         <table>
-          <thead><tr><th>채널</th><th class="n">방문</th><th class="n">탐색</th><th class="n">클릭</th><th class="n">방문→클릭</th><th></th></tr></thead>
+          <thead><tr><th>채널</th><th class="n">노출 (직접 입력)</th><th class="n">방문</th><th class="n">행동</th><th class="n">들어온 비율</th><th class="n">신청 비율</th></tr></thead>
           <tbody id="chRows"></tbody>
+          <tfoot id="chTotal"></tfoot>
         </table>
       </div>
     </section>
 
     <section>
+      <h2>매체 · 캠페인별 방문</h2>
+      <p class="desc">방문할 때 저장한 utm_medium · utm_campaign이에요. channels.js에 적힌 값만 이름으로 보여 주고, 나머지는 "그 밖의 값"으로 묶어요.</p>
+      <div class="cards" style="margin:0">
+        <div class="scroll"><table><thead><tr><th>매체 (utm_medium)</th><th class="n">방문</th></tr></thead><tbody id="medRows"></tbody></table></div>
+        <div class="scroll"><table><thead><tr><th>캠페인 (utm_campaign)</th><th class="n">방문</th></tr></thead><tbody id="cmpRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section>
       <h2>날짜별 (최근 14일, 한국시간)</h2>
-      <p class="desc">방문 · 검색은 모든 횟수, 탐색 · 클릭은 세션당 한 번이에요.</p>
+      <p class="desc">방문 · 검색은 모든 횟수, 행동 · 신청은 세션당 한 번이에요.</p>
       <div class="scroll">
         <table>
-          <thead><tr><th>날짜</th><th class="n">방문</th><th class="n">검색</th><th class="n">탐색</th><th class="n">클릭</th><th></th></tr></thead>
+          <thead><tr><th>날짜</th><th class="n">방문</th><th class="n">검색</th><th class="n">행동</th><th class="n">신청</th><th></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
     </section>
 
     <section>
-      <h2>채널별 공유 링크</h2>
-      <p class="desc">채널마다 아래 링크를 써야 위 표에서 나눠 세져요. 캠페인 이름을 바꾸면 링크가 바로 바뀌어요.</p>
+      <h2>채널별 홍보 링크</h2>
+      <p class="desc">채널마다 아래 링크를 써야 위 표에서 나눠 세져요. 캠페인 이름을 바꾸면 링크가 바로 바뀌어요. (marketing/links.md에도 정리돼 있어요)</p>
       <div class="toolbar">
         <label>캠페인 (utm_campaign) <input type="text" id="campaign" /></label>
         <button type="button" class="sm" id="copyAll">전체 복사</button>
@@ -134,7 +149,7 @@
 
     <p class="note">
       방문: 사이트를 연 횟수 (같은 탭에서 새로고침한 것은 다시 세지 않음) · 검색: 검색어를 넣고 검색 버튼을 누른 횟수<br />
-      탐색: 검색 · 필터 선택 · 페이지 넘김 · 더보기 중 하나라도 한 세션 · 클릭: 공고의 지원 사이트 링크를 누른 세션<br />
+      행동: 검색 · 필터 선택 · 페이지 넘김 · 더보기 중 하나라도 한 세션 · 신청: 공고의 지원 사이트 링크를 누른 세션<br />
       숫자만 무료 카운터 서비스(Abacus)에 저장되고, 누가 들어왔는지 같은 개인 정보는 보내지 않아요.<br />
       채널 추가 · 이름 변경은 <b>channels.js</b>에서 해요.
     </p>
@@ -149,11 +164,21 @@
     const DAYS = 14;
     const STEPS = [
       { id: "visit", name: "방문" },
-      { id: "explore", name: "탐색" },
-      { id: "click", name: "지원 클릭" },
+      { id: "explore", name: "행동" },
+      { id: "click", name: "신청" },
     ];
     const C = window.FUNNEL_CHANNELS;
     const CHANNELS = [...C.list, ...C.extra];
+    // 채널마다 읽을 카운터 이름 (꼬리표 없음은 예전 버전의 direct · organic · referral 도 합침)
+    const idsOf = (c) => [c.id, ...(c.legacy || [])];
+    const valOf = (v, c, step) => idsOf(c).reduce((a, id) => a + (v[`f-${step}-${id}`] || 0), 0);
+    const MEDIUMS = [...new Set(C.list.map((c) => c.medium))];
+    const CAMPAIGNS = C.campaigns || [C.campaign];
+    // 노출 수 (직접 입력, 이 브라우저에 저장)
+    const IMPR_KEY = "admin-impressions-" + COUNTER_NS;
+    let impr = {};
+    try { impr = JSON.parse(localStorage.getItem(IMPR_KEY)) || {}; } catch (e) {}
+    let lastRows = null;
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const fmt = (n) => (n == null ? "…" : n.toLocaleString());
@@ -211,29 +236,66 @@
       $("funnel").innerHTML = html;
     }
 
+    // 들어온 비율 칸 (노출을 넣은 채널만)
+    const inRate = (visit, n) => (n > 0 ? `<b>${pct(visit, n)}</b>` : `<span class="src">노출 입력 필요</span>`);
     function renderChannels(v) {
-      const rows = CHANNELS.map((c) => ({
-        c,
-        visit: v[`f-visit-${c.id}`],
-        explore: v[`f-explore-${c.id}`],
-        click: v[`f-click-${c.id}`],
-      })).sort((a, b) => b.visit - a.visit || b.click - a.click);
-      const max = Math.max(1, ...rows.map((r) => r.visit));
-      $("chRows").innerHTML = rows.map((r) => `<tr class="${r.visit || r.explore || r.click ? "" : "zero"}">
+      const rows = CHANNELS.map((c, i) => ({
+        c, i,
+        inputable: !c.legacy && c.id !== "other", // 꼬리표 없음 · 목록에 없는 꼬리표는 노출을 알 수 없음
+        visit: valOf(v, c, "visit"),
+        explore: valOf(v, c, "explore"),
+        click: valOf(v, c, "click"),
+      })).sort((a, b) => b.visit - a.visit || a.i - b.i);
+      lastRows = rows;
+      $("chRows").innerHTML = rows.map((r) => `<tr class="${r.visit ? "" : "zero"}">
         <td>${esc(r.c.name)}<br /><span class="src">${esc(r.c.id)}</span></td>
+        <td class="n">${r.inputable
+          ? `<input type="number" class="impr" min="0" step="1" inputmode="numeric" data-id="${esc(r.c.id)}" value="${impr[r.c.id] ?? ""}" placeholder="0" aria-label="${esc(r.c.name)} 노출" />`
+          : `<span class="src">–</span>`}</td>
         <td class="n">${fmt(r.visit)}</td>
-        <td class="n">${fmt(r.explore)}<span class="rate">${pct(r.explore, r.visit)}</span></td>
-        <td class="n">${fmt(r.click)}<span class="rate">${pct(r.click, r.explore)}</span></td>
-        <td class="n"><b>${pct(r.click, r.visit)}</b></td>
-        <td class="bar"><div class="bars">
-          <div class="b visit" style="width:${(r.visit / max) * 100}%"></div>
-          <div class="b explore" style="width:${(r.explore / max) * 100}%"></div>
-          <div class="b click" style="width:${(r.click / max) * 100}%"></div>
-        </div></td>
+        <td class="n">${fmt(r.explore)}<span class="rate">방문의 ${pct(r.explore, r.visit)}</span></td>
+        <td class="n" data-in="${esc(r.c.id)}">${r.inputable ? inRate(r.visit, +impr[r.c.id] || 0) : `<span class="src">–</span>`}</td>
+        <td class="n"><b>${pct(r.click, r.visit)}</b><span class="rate">신청 ${fmt(r.click)}</span></td>
       </tr>`).join("");
+      renderTotal();
       const sum = { visit: 0, explore: 0, click: 0 };
       rows.forEach((r) => { sum.visit += r.visit; sum.explore += r.explore; sum.click += r.click; });
       return sum;
+    }
+    function renderTotal() {
+      if (!lastRows) return;
+      const s = { n: 0, visit: 0, explore: 0, click: 0, nVisit: 0 };
+      lastRows.forEach((r) => {
+        s.visit += r.visit; s.explore += r.explore; s.click += r.click;
+        const n = r.inputable ? +impr[r.c.id] || 0 : 0;
+        if (n > 0) { s.n += n; s.nVisit += r.visit; } // 들어온 비율은 노출을 넣은 채널끼리만 계산
+      });
+      $("chTotal").innerHTML = `<tr style="font-weight:700">
+        <td>합계</td>
+        <td class="n">${s.n ? fmt(s.n) : "–"}</td>
+        <td class="n">${fmt(s.visit)}</td>
+        <td class="n">${fmt(s.explore)}<span class="rate">방문의 ${pct(s.explore, s.visit)}</span></td>
+        <td class="n">${s.n ? pct(s.nVisit, s.n) : "–"}</td>
+        <td class="n">${pct(s.click, s.visit)}<span class="rate">신청 ${fmt(s.click)}</span></td>
+      </tr>`;
+    }
+    $("chRows").addEventListener("input", (e) => {
+      const el = e.target.closest("input.impr");
+      if (!el) return;
+      const id = el.dataset.id, n = Math.max(0, Math.floor(+el.value || 0));
+      if (el.value === "") delete impr[id]; else impr[id] = n;
+      try { localStorage.setItem(IMPR_KEY, JSON.stringify(impr)); } catch (err) {}
+      const r = lastRows.find((x) => x.c.id === id);
+      const cell = document.querySelector(`td[data-in="${CSS.escape(id)}"]`);
+      if (r && cell) cell.innerHTML = inRate(r.visit, n);
+      renderTotal();
+    });
+
+    function renderTagTable(el, list, prefix, names, total, v) {
+      const rows = list.map((id) => ({ id, name: names[id] || id, n: v[`${prefix}-${id}`] || 0 }));
+      const known = rows.reduce((a, r) => a + r.n, 0);
+      rows.push({ id: "", name: "그 밖의 값 (기록 시작 전 방문 포함)", n: Math.max(0, total - known) });
+      $(el).innerHTML = rows.map((r) => `<tr class="${r.n ? "" : "zero"}"><td>${esc(r.name)}${r.id && r.name !== r.id ? ` <span class="src">${esc(r.id)}</span>` : ""}</td><td class="n">${fmt(r.n)}</td></tr>`).join("");
     }
 
     function renderDaily(v, days) {
@@ -268,7 +330,12 @@
       const v = {};
       pastKeys.forEach((k) => { if (k in cache) v[k] = cache[k]; });
       // 1단계: 합계 · 오늘 · 채널별 (먼저 보여 줌) → 2단계: 저장 안 된 지난 날짜
-      const first = ["visit-total", "search-total", ...dayKeys(days[0]), ...CHANNELS.map((c) => `f-visit-${c.id}`)];
+      const first = [
+        "visit-total", "search-total", ...dayKeys(days[0]),
+        ...CHANNELS.flatMap((c) => idsOf(c).map((id) => `f-visit-${id}`)),
+        ...[...MEDIUMS, "none"].map((m) => `fm-visit-${m}`),
+        ...[...CAMPAIGNS, "none"].map((c) => `fc-visit-${c}`),
+      ];
       const second = pastKeys.filter((k) => !(k in v));
       let all = first.length + second.length;
       let done = 0;
@@ -276,13 +343,15 @@
       try {
         await getAll(first, v, progress);
         // 탐색 · 클릭은 방문이 있는 채널만 물어봄 (방문 0인 채널은 둘 다 0) → 요청 수를 크게 줄임
-        const live = CHANNELS.filter((c) => v[`f-visit-${c.id}`] > 0);
-        CHANNELS.forEach((c) => { if (!live.includes(c)) v[`f-explore-${c.id}`] = v[`f-click-${c.id}`] = 0; });
-        const steps2 = live.flatMap((c) => [`f-explore-${c.id}`, `f-click-${c.id}`]);
+        const liveIds = CHANNELS.flatMap(idsOf).filter((id) => v[`f-visit-${id}`] > 0);
+        CHANNELS.flatMap(idsOf).forEach((id) => { if (!liveIds.includes(id)) v[`f-explore-${id}`] = v[`f-click-${id}`] = 0; });
+        const steps2 = liveIds.flatMap((id) => [`f-explore-${id}`, `f-click-${id}`]);
         all += steps2.length;
         await getAll(steps2, v, progress);
         const sum = renderChannels(v);
         renderFunnel(sum);
+        renderTagTable("medRows", [...MEDIUMS, "none"], "fm-visit", { messenger: "메신저", community: "커뮤니티", blog: "블로그", social: "SNS", email: "이메일", offline: "오프라인", none: "꼬리표 없음" }, sum.visit, v);
+        renderTagTable("cmpRows", [...CAMPAIGNS, "none"], "fc-visit", { none: "꼬리표 없음" }, sum.visit, v);
         let daily = renderDaily(v, days);
         $("visitTotal").textContent = fmt(v["visit-total"]);
         $("searchTotal").textContent = fmt(v["search-total"]);
