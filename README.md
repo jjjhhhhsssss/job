@@ -42,6 +42,12 @@
 
 링크드인은 공고에 마감일이 없고, 잡플래닛은 자동 접근을 막고 있어(403) 제외했습니다.
 
+## 방문 · 퍼널 분석 (관리자 페이지)
+
+- `admin.html`: 방문 · 검색 수, **퍼널(방문 → 탐색 → 지원 사이트 클릭)**, **채널별(UTM) 퍼널**, 날짜별 표, 채널별 공유 링크 복사
+- 숫자만 무료 카운터 서비스(Abacus)에 저장하고 개인 정보는 보내지 않습니다.
+- 채널 목록은 `channels.js`, 채널별 공유 링크는 [`utm-links.md`](utm-links.md)에 정리돼 있습니다.
+
 ## 로컬 실행
 
 ```bash
@@ -53,6 +59,9 @@ npx serve .                  # 또는 아무 정적 서버로 index.html 열기
 
 ```
 index.html, style.css, app.js   화면
+channels.js                     마케팅 채널(UTM) 목록
+admin.html                      관리자 페이지 (방문 · 퍼널 · UTM)
+utm-links.md                    채널별 UTM 공유 링크
 data/jobs.json                  수집 결과
 scripts/collect.mjs             수집 실행
 scripts/lib/sources.mjs         사이트별 수집기

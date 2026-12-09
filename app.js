@@ -28,11 +28,13 @@
   // 방문·검색 횟수 기록 (무료 카운터 Abacus에 숫자만 보냄, 결과는 admin.html에서 확인)
   const COUNTER = "https://abacus.jasoncameron.dev";
   const COUNTER_NS = "deadline-jobs-k7q2m9";
+  const today = () => nowKST().slice(0, 10).replace(/-/g, "");
+  function hit(key) {
+    fetch(`${COUNTER}/hit/${COUNTER_NS}/${key}`, { cache: "no-store", keepalive: true }).catch(() => {});
+  }
   function track(kind) {
-    const day = nowKST().slice(0, 10).replace(/-/g, "");
-    for (const key of [`${kind}-total`, `${kind}-${day}`]) {
-      fetch(`${COUNTER}/hit/${COUNTER_NS}/${key}`, { cache: "no-store", keepalive: true }).catch(() => {});
-    }
+    hit(`${kind}-total`);
+    hit(`${kind}-${today()}`);
   }
   function trackVisit() {
     // 같은 탭에서 새로고침한 것은 다시 세지 않음
@@ -41,6 +43,43 @@
       sessionStorage.setItem("counted", "1");
     } catch (e) { /* 저장소를 못 쓰면 그냥 셈 */ }
     track("visit");
+    step("visit");
+  }
+
+  // 퍼널: 방문 → 탐색(검색·필터·페이지 넘김·더보기) → 지원 사이트 클릭
+  // 단계마다 한 탭(세션)에서 한 번만 세고, 어느 채널에서 왔는지(utm_source)도 같이 셈
+  function channel() {
+    try { const c = sessionStorage.getItem("ch"); if (c) return c; } catch (e) {}
+    const C = window.FUNNEL_CHANNELS || { list: [] };
+    const params = new URLSearchParams(location.search);
+    const src = (params.get("utm_source") || "").trim().toLowerCase();
+    let ch;
+    if (src) {
+      ch = C.list.some((x) => x.id === src) ? src : "other";
+    } else {
+      let host = "";
+      try { host = document.referrer ? new URL(document.referrer).hostname : ""; } catch (e) {}
+      if (!host || host === location.hostname) ch = "direct";
+      else if (/(^|\.)(blog|cafe)\.naver\.com$/.test(host)) ch = "referral";
+      else if (/(^|\.)(google|naver|daum|bing|yahoo|duckduckgo|zum)\./.test(host)) ch = "organic";
+      else ch = "referral";
+    }
+    try { sessionStorage.setItem("ch", ch); } catch (e) {}
+    // 주소창에서 UTM을 지워서, 방문자가 주소를 복사해 퍼뜨려도 원래 채널로 잘못 세지 않게 함
+    if ([...params.keys()].some((k) => k.startsWith("utm_"))) {
+      [...params.keys()].filter((k) => k.startsWith("utm_")).forEach((k) => params.delete(k));
+      const qs = params.toString();
+      try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } catch (e) {}
+    }
+    return ch;
+  }
+  function step(kind) {
+    try {
+      if (sessionStorage.getItem("f-" + kind)) return;
+      sessionStorage.setItem("f-" + kind, "1");
+    } catch (e) {}
+    hit(`f-${kind}-${channel()}`);
+    if (kind !== "visit") hit(`${kind}-${today()}`); // 날짜별 방문은 위 visit-날짜 키로 이미 셈
   }
   function addDays(dateStr, n) {
     const d = new Date(dateStr + "T00:00:00Z");
@@ -140,6 +179,7 @@
         b.className = "more";
         b.textContent = "더보기";
         b.onclick = () => {
+          step("explore");
           const open = el.classList.toggle("clamp");
           b.textContent = open ? "더보기" : "접기";
         };
@@ -163,7 +203,7 @@
       e.preventDefault();
       state.q = $("q").value;
       state.page = 1;
-      if (state.q.trim()) track("search");
+      if (state.q.trim()) { track("search"); step("explore"); }
       render();
     });
     $("reset").addEventListener("click", () => {
@@ -180,6 +220,7 @@
       if (!b) return;
       const v = b.dataset.v;
       state[key].has(v) ? state[key].delete(v) : state[key].add(v);
+      step("explore");
       state.page = 1;
       render();
     };
@@ -190,8 +231,13 @@
       const b = e.target.closest("button[data-p]");
       if (!b || b.disabled) return;
       state.page = +b.dataset.p;
+      step("explore");
       render();
       document.querySelector(".bar").scrollIntoView({ behavior: "smooth" });
+    });
+    // 지원 사이트 링크를 누르면 퍼널 마지막 단계(클릭)로 셈
+    $("rows").addEventListener("click", (e) => {
+      if (e.target.closest("td.links a")) step("click");
     });
   }
 
