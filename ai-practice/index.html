@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Gemini에게 물어보기</title>
+  <title>채용공고 도우미</title>
   <style>
     :root { --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #6b7280; --line: #e3e6eb; --accent: #2563eb; --err: #dc2626; }
     * { box-sizing: border-box; }
@@ -18,12 +18,17 @@
     #answer:empty { display: none; }
     #answer.err { color: var(--err); }
     .hint { color: var(--muted); font-size: 13px; margin: 0; }
+    .lbl { font-weight: 700; font-size: 14px; }
+    textarea.material { min-height: 160px; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Gemini에게 물어보기</h1>
+    <h1>채용공고 도우미</h1>
     <form id="f">
+      <label class="lbl" for="material">고른 채용공고의 기업분석 · 직무분석</label>
+      <textarea id="material" class="material" placeholder="여기에 기업분석과 직무분석 내용을 붙여넣어 주세요. 도우미는 이 자료만 보고 답해요." maxlength="8000"></textarea>
+      <label class="lbl" for="q">궁금한 것</label>
       <textarea id="q" placeholder="궁금한 걸 적어 주세요" maxlength="2000" required></textarea>
       <p class="hint">Ctrl+Enter로도 보낼 수 있어요.</p>
       <button id="send" type="submit">물어보기</button>
@@ -53,7 +58,7 @@
         const res = await fetch("/api/ask", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question }),
+          body: JSON.stringify({ question, material: document.getElementById("material").value.trim() }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || `오류가 났어요 (${res.status})`);
