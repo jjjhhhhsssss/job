@@ -58,6 +58,7 @@
             <th class="c-sal">연봉</th>
             <th class="c-dl">마감일 및 시간</th>
             <th class="c-link">지원 사이트</th>
+            <th class="c-ck">지원 준비</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -72,6 +73,26 @@
       <p>공고 내용은 각 사이트에서 자동으로 모은 것이라 일부 항목이 빠지거나 다를 수 있어요. 지원 전에 원문 공고를 꼭 확인하세요.</p>
     </footer>
   </main>
+
+  <dialog id="ckDialog" class="ckdlg" aria-labelledby="ckTitle">
+    <div class="ckhead">
+      <div>
+        <span id="ckBadge" class="ckbadge">기본</span>
+        <h2 id="ckTitle"></h2>
+        <p id="ckSub" class="cksub"></p>
+        <p id="ckLeft" class="ckleft"></p>
+      </div>
+      <button type="button" id="ckClose" class="ckx" aria-label="닫기">×</button>
+    </div>
+    <p id="ckProg" class="ckprog"></p>
+    <ul id="ckList" class="cklist"></ul>
+    <p id="ckNote" class="cknote"></p>
+    <div class="ckact">
+      <button type="button" id="ckIcs">캘린더에 추가</button>
+      <button type="button" id="ckCopy" class="ghost">목록 복사</button>
+      <a id="ckOrig" class="ckorig" target="_blank" rel="noopener" hidden></a>
+    </div>
+  </dialog>
 
   <script src="channels.js"></script>
   <script src="app.js"></script>
