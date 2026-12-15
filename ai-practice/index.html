@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gemini에게 물어보기</title>
+  <style>
+    :root { --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #6b7280; --line: #e3e6eb; --accent: #2563eb; --err: #dc2626; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 "Pretendard", "Malgun Gothic", system-ui, sans-serif; }
+    main { max-width: 640px; margin: 40px auto; padding: 0 16px; }
+    h1 { font-size: 22px; margin: 0 0 16px; }
+    form { display: flex; flex-direction: column; gap: 8px; }
+    textarea { width: 100%; min-height: 110px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; resize: vertical; }
+    button { align-self: flex-end; padding: 10px 20px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    #answer { margin-top: 20px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; white-space: pre-wrap; min-height: 60px; }
+    #answer:empty { display: none; }
+    #answer.err { color: var(--err); }
+    .hint { color: var(--muted); font-size: 13px; margin: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Gemini에게 물어보기</h1>
+    <form id="f">
+      <textarea id="q" placeholder="궁금한 걸 적어 주세요" maxlength="2000" required></textarea>
+      <p class="hint">Ctrl+Enter로도 보낼 수 있어요.</p>
+      <button id="send" type="submit">물어보기</button>
+    </form>
+    <div id="answer" aria-live="polite"></div>
+  </main>
+
+  <script>
+    // 화면에는 키가 없음. 질문만 /api/ask 로 보내고, 키는 서버 함수가 .env.local에서 읽음
+    const f = document.getElementById("f");
+    const q = document.getElementById("q");
+    const send = document.getElementById("send");
+    const answer = document.getElementById("answer");
+
+    q.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) f.requestSubmit();
+    });
+
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const question = q.value.trim();
+      if (!question) return;
+      send.disabled = true;
+      answer.className = "";
+      answer.textContent = "생각하는 중…";
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `오류가 났어요 (${res.status})`);
+        answer.textContent = data.answer;
+      } catch (err) {
+        answer.className = "err";
+        answer.textContent = err.message || "답을 받지 못했어요.";
+      } finally {
+        send.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
